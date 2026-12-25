@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+*.py[cod]
+health_fitness_dataset.csv
+rebuilt.csv
+runs/

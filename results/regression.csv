@@ -1,0 +1,9 @@
+source,model,n,mae,rmse,r2
+gym_members,Median baseline,973,215.75539568,272.92898289,-0.00314084
+gym_members,Linear regression,973,30.41663822,40.02229926,0.97842918
+gym_members,Random forest,973,32.12659815,41.69783841,0.97658524
+gym_members,Gradient boosting,973,15.06965459,19.77088044,0.99473602
+health_fitness,Median baseline,5000,7.58668000,10.26237205,-0.05627611
+health_fitness,Linear regression,5000,6.02937447,7.76160357,0.39579424
+health_fitness,Random forest,5000,6.20434840,8.02148007,0.35465646
+health_fitness,Gradient boosting,5000,6.07417151,7.86585547,0.37945416

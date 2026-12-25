@@ -1,0 +1,13 @@
+model,experience,n,mae
+Median baseline,1,376,234.32579787
+Median baseline,2,406,123.82019704
+Median baseline,3,191,374.62041885
+Linear regression,1,376,31.22036760
+Linear regression,2,406,22.37325879
+Linear regression,3,191,45.93187276
+Random forest,1,376,27.97587766
+Random forest,2,406,28.01039409
+Random forest,3,191,49.04727749
+Gradient boosting,1,376,13.29428709
+Gradient boosting,2,406,13.36151256
+Gradient boosting,3,191,22.19553856
