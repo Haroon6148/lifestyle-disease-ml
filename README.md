@@ -1,168 +1,92 @@
-# 🏋️ Lifestyle Disease Prevention & Exercise Outcome Prediction
+# Exercise calorie estimation and lifestyle survey classification
 
-An independent machine learning research project that merges 3 public health datasets into a master dataset of **8,084 records** to predict calorie burn and classify lifestyle disease risk using Python and Scikit-learn.
+How well does a model estimate the calorie value recorded for an exercise session? The answer depends on the dataset. Gradient boosting had the smallest error on the gym records. On the fitness sample, where all sessions from each participant stayed together, linear regression had the smallest error.
 
----
+The second experiment uses lifestyle survey responses to classify **recorded weight categories**. The data cannot establish who will develop a disease.
 
-## 📌 Project Overview
+[Gym exploration](01_EDA_gym_members.ipynb) · [Model evaluation](02_ML_pipeline.ipynb) · [Results by fold](results/) · [Reproduce the analysis](#reproduce-the-analysis)
 
-This project addresses two real-world health problems using machine learning:
+## What changed
 
-1. **Regression Task** — Predict how many calories a person burns during exercise
-2. **Classification Task** — Predict whether a person is at risk of a lifestyle disease (Diabetes, Hypertension, or Obesity)
+An earlier version filled missing calorie targets with the median, allowed the same fitness participant to appear in training and validation, and counted missing health histories as negative labels. I withdrew those scores. This version preserves missing outcomes, fits preprocessing on each training fold and compares every model with a simple baseline.
 
-The project was built entirely independently — from data collection and merging, to model training, evaluation, and insight extraction.
+## Calorie estimation
 
----
+The three sources in the full experiment contain **8,084 rows**. Only **5,973** have recorded calorie values. The two sources with recorded values have disjoint ranges. Pooling them would reward a model for distinguishing the sources, even if it predicted poorly within each source.
 
-## 📊 Results
+| Source | Rows | Recorded calorie range | Validation |
+| --- | ---: | ---: | --- |
+| Gym members | 973 | 303–1,783 | Five shuffled folds by row. No participant IDs available. |
+| Health and fitness | 5,000 | 1.1–79.8 | Five folds grouped by 2,430 participants. |
+| Lifestyle survey | 2,111 | Missing throughout | Excluded from calorie estimation. |
 
-| Task | Model | Metric | Score |
-|------|-------|--------|-------|
-| Calorie Burn Prediction | Random Forest | R² Score | **0.9928** |
-| Calorie Burn Prediction | Random Forest | MAE | **9.59 cal** |
-| Disease Risk Classification | Random Forest | Accuracy | **83.3%** |
-| Disease Risk Classification | Random Forest | Precision (At Risk) | **98%** |
+Inputs include session duration, activity type and average heart rate. These are estimates for completed sessions. Each model predicts every eligible row once while that row is held out. The metrics below use all of those predictions within one source. MAE and RMSE use the original recorded scale of each file. Their units and measurement methods have not been independently verified.
 
----
+| Source | Model | MAE ↓ | RMSE ↓ | R² ↑ |
+| --- | --- | ---: | ---: | ---: |
+| Gym | Training median | 215.76 | 272.93 | −0.0031 |
+| Gym | Linear regression | 30.42 | 40.02 | 0.9784 |
+| Gym | Random forest | 32.13 | 41.70 | 0.9766 |
+| Gym | **Gradient boosting** | **15.07** | **19.77** | **0.9947** |
+| Fitness | Training median | 7.59 | 10.26 | −0.0563 |
+| Fitness | **Linear regression** | **6.03** | **7.76** | **0.3958** |
+| Fitness | Random forest | 6.20 | 8.02 | 0.3547 |
+| Fitness | Gradient boosting | 6.07 | 7.87 | 0.3795 |
 
-## 🔑 Key Findings
+![Out-of-fold calorie estimates against recorded values, with separate scales for gym and fitness data](visuals/model_comparison.png)
 
-- **Workout frequency** is the #1 driver of calorie burn (70.4% feature importance)
-- **BMI and weight** are the top drivers of lifestyle disease risk (32.7% combined importance)
-- Advanced gym members burn **75% more calories** than beginners (1,260 vs 720 avg)
-- Session duration has the highest correlation with calories burned (r = 0.91)
-- High BMI does not always mean high fat percentage — muscular members skew BMI upward
+**Where do the models struggle?** In the fitness sample, the models underestimate many of the largest recorded values. In the gym sample, gradient boosting had an MAE of 13.29 for beginners, 13.36 for intermediate members and 22.20 for advanced members. The advanced group also had longer sessions on average. These comparisons are descriptive and use absolute error on the original scale.
 
----
+[Errors by experience](results/gym_experience.csv) · [Regression folds](results/regression_folds.csv) · [Correlations by source](visuals/master_correlation.png) · [Held-out feature importance](visuals/feature_importance.png)
 
-## 📁 Dataset
+## Lifestyle survey
 
-Three public datasets were merged into one master dataset:
+The original survey file contains 2,111 rows. Removing 24 exact duplicates leaves **2,087**. The positive group contains 1,538 records labeled overweight or obese. The other 549 are labeled normal or insufficient weight. Height, weight, BMI and the target label are excluded from the predictors. The five stratified folds keep identical predictor profiles together.
 
-| Dataset | Records | Key Features |
-|---------|---------|--------------|
-| Gym Members Exercise Tracking | 973 | Calories burned, session duration, workout type, experience level |
-| Health & Fitness Dataset | 5,000 (sampled) | Health conditions, blood pressure, stress level, activity type |
-| Obesity Lifestyle Dataset | 2,111 | Obesity level, physical activity frequency, dietary habits |
-| **Master Dataset** | **8,084** | **20 features across all sources** |
+| Model | Accuracy | Balanced accuracy | Precision | Recall | F1 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Majority class | 73.69% | 50.00% | 73.69% | 100.00% | 84.86% |
+| Random forest | 92.53% | 90.42% | 94.99% | 94.86% | 94.93% |
 
----
+**Interpretation matters.** [UCI](https://doi.org/10.24432/C5H31Z) reports that 77% of the original dataset was generated synthetically using SMOTE. Related synthetic examples may span folds. These results describe this dataset only. They cannot establish clinical accuracy, future disease risk or performance on a new population.
 
-## 🛠️ Tech Stack
+![Confusion matrices for the majority baseline and random forest](visuals/disease_risk_analysis.png)
 
-- **Language:** Python 3
-- **Libraries:** Pandas, NumPy, Scikit-learn, Matplotlib, Seaborn
-- **Models:** Linear Regression, Random Forest, Gradient Boosting
-- **Environment:** Jupyter Notebook
+[Classification folds](results/classification_folds.csv) · [Confusion counts and metrics](results/classification.csv)
 
----
+## Reproduce the analysis
 
-## 📂 Project Structure
+Run the following from the project root in a fresh Python 3.12 environment. The gym and lifestyle survey benchmarks run from the two source CSV files in the repository. The fitness benchmark requires a separate local file with participant IDs.
 
-```
-├── notebooks/
-│   ├── 01_EDA_gym_members.ipynb        # Exploratory data analysis on gym dataset
-│   └── 02_ML_pipeline.ipynb            # Data merging, cleaning, modeling
-├── data/
-│   ├── gym_members_exercise_tracking.csv
-│   ├── health_fitness_dataset.csv
-│   ├── ObesityDataSet_raw_and_data_sinthetic.csv
-│   └── master_health_fitness.csv       # Final merged dataset
-├── visuals/
-│   ├── model_comparison.png
-│   ├── feature_importance.png
-│   ├── disease_risk_analysis.png
-│   ├── correlation_heatmap.png
-│   ├── master_correlation.png
-│   ├── experience_analysis.png
-│   ├── calories_by_workout.png
-│   └── body_composition.png
-└── README.md
-```
-
----
-
-## 📈 Visualizations
-
-### Model Comparison — Actual vs Predicted Calories
-![Model Comparison](visuals/model_comparison.png)
-
-> Random Forest and Gradient Boosting both closely follow the perfect prediction line, while Linear Regression struggles due to non-linear relationships in the data.
-
----
-
-### Feature Importance — Calorie Burn (Random Forest)
-![Feature Importance](visuals/feature_importance.png)
-
-> Workout frequency dominates at 70.4% importance, followed by session duration and fat percentage.
-
----
-
-### Disease Risk Prediction Analysis
-![Disease Risk](visuals/disease_risk_analysis.png)
-
-> The classifier correctly identified 1,020 healthy individuals and 327 at-risk individuals. BMI and weight are the strongest predictors of disease risk.
-
----
-
-### Correlation Heatmap — Master Dataset
-![Master Correlation](visuals/master_correlation.png)
-
-> Workout frequency shows strong positive correlation (0.75) with calories burned, while resting heart rate shows negative correlation (-0.43).
-
----
-
-### Experience Level Analysis
-![Experience Analysis](visuals/experience_analysis.png)
-
-> Advanced members burn nearly double the calories of beginners and train 75% longer per session on average.
-
----
-
-### Average Calories Burned by Workout Type
-![Calories by Workout](visuals/calories_by_workout.png)
-
-> All 4 workout types (Yoga, HIIT, Cardio, Strength) burn roughly equivalent calories (880–930 avg), suggesting session duration matters more than workout type.
-
----
-
-### Body Composition Analysis
-![Body Composition](visuals/body_composition.png)
-
-> Females have a higher average fat percentage than males (29% vs 24%), consistent with biological norms. High BMI does not consistently predict high fat percentage.
-
----
-
-### Correlation Heatmap — Gym Members Dataset
-![Correlation Heatmap](visuals/correlation_heatmap.png)
-
----
-
-## 🚀 How to Run
+**Data note.** The legacy `master_health_fitness.csv` contains imputed outcomes and lacks participant identifiers. The revised notebooks and Python scripts ignore it. Use the source files below for all new analyses.
 
 ```bash
-# Clone the repository
-git clone https://github.com/Haroon6148/lifestyle-disease-ml.git
-cd lifestyle-disease-ml
-
-# Install dependencies
-pip install pandas numpy scikit-learn matplotlib seaborn jupyter
-
-# Launch Jupyter
-jupyter notebook
-
-# Run notebooks in order:
-# 1. notebooks/01_EDA_gym_members.ipynb
-# 2. notebooks/02_ML_pipeline.ipynb
+python -m pip install -r requirements.txt
+python evaluate.py
+python -m unittest -v
 ```
 
----
+- [evaluate.py](evaluate.py) trains the models, writes six aggregate CSVs under `runs/results/` and calls [figures.py](figures.py) for four plots under `runs/visuals/`. The checked-in [reference results](results/) and plots cover the full experiment and remain unchanged when you rerun the models. The split and model seed is 42. Forests use 100 trees. Permutation importance measures the increase in validation MAE over three shuffles per feature in each fold.
+- Numeric medians, categorical modes and one-hot encodings are fit on the training rows. The explicit predictor lists omit source and fold number. Experience level is reserved for subgroup reporting. The cross-validation comparisons have no independent external test set.
+- To explore interactively, install JupyterLab with `python -m pip install jupyterlab` and run `jupyter lab`. The [first notebook](01_EDA_gym_members.ipynb) regenerates the four gym exploration plots. The [second notebook](02_ML_pipeline.ipynb) calls the same evaluation code as the command line. Either can run first.
 
-## 👤 Author
+### Data sources and optional fitness benchmark
 
-**Haroon Shoaib**
-BS Computer Science — COMSATS University Islamabad (2026)
+The gym input is [Gym Members Exercise Tracking](gym_members_exercise_tracking.csv). The [lifestyle input](ObesityDataSet_raw_and_data_sinthetic.csv) comes from the UCI Machine Learning Repository, [Estimation of Obesity Levels Based on Eating Habits and Physical Condition](https://doi.org/10.24432/C5H31Z) (2019), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The analysis groups the seven labels into two categories, removes duplicate rows for classification.
 
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-Connect-blue)](https://linkedin.com/in/haroon-shoaib-84a8783b9)
-[![GitHub](https://img.shields.io/badge/GitHub-Follow-black)](https://github.com/Haroon6148)
+[sources.py](sources.py) reads a local fitness CSV only when `FITNESS_CSV` is set. It samples 5,000 rows without replacement using seed 42, converts minutes to hours and centimeters to meters, and uses participant IDs to assign folds in memory. The original file order matters. The model never receives IDs or fold numbers as inputs. Only aggregate scores and plots are saved.
+
+If you have the original fitness file, keep it outside the repository. In a POSIX shell, run
+
+```bash
+export FITNESS_CSV=/path/to/health_fitness_dataset.csv
+python evaluate.py
+python -m unittest -v
+```
+
+In PowerShell, set `$env:FITNESS_CSV` to the local file path before running the two Python commands. The optional test verifies that no participant appears on both sides of a split. Without the original file, this check is skipped and the other tests run using repository files alone.
+
+## Author
+
+**Haroon Shoaib** · BS Computer Science, COMSATS University Islamabad (2026)
+[GitHub](https://github.com/Haroon6148) · [LinkedIn](https://linkedin.com/in/haroon-shoaib-84a8783b9)
